@@ -45,12 +45,19 @@ jobs:
         # critical, then high, once the first backlog is cleared.
         continue-on-error: true
         with:
-          # 2 documented operation(s), the richest spec found.
-          spec: examples/memory/openapi.yaml
-          # 2 of the spec's 2 documented operation(s) are registered here,
-          # with fewer undocumented routes alongside them than any other
-          # candidate directory.
-          source-dir: .
+          # The published contract. This is the schema a plugin developer
+          # pastes into ChatGPT, so it is the promise that actually has
+          # callers behind it. examples/memory/openapi.yaml is a second,
+          # deliberately different spec for the memory example and should
+          # not be used here.
+          spec: .well-known/openapi.yaml
+          # The production app. The repository holds four separate FastAPI
+          # applications (server, local_server, examples/memory,
+          # examples/authentication-methods/no-auth), each with its own
+          # spec. Auditing from the root collapses all four into one route
+          # table and reports routes against a spec that was never meant
+          # to describe them.
+          source-dir: server
           # python is the only language with a project marker at this
           # level.
           language: python
@@ -68,9 +75,17 @@ jobs:
           # routes contract-middleware does not already separate. Matched
           # after strip-prefix is removed; a trailing /* covers the
           # collection itself.
-          # exclude-paths: |
-          #   /internal/*
-          #   /admin/*
+          #
+          # These three are left out of the published schema on purpose.
+          # README.md says the schema carries only /query because that is
+          # the only function ChatGPT needs, and that upsert is offered
+          # through the separate examples/memory schema instead. Without
+          # these lines every run reports all three as missing from the
+          # spec, which is the documented design rather than drift.
+          exclude-paths: |
+            /upsert
+            /upsert-file
+            /delete
 
           # Report only. critical, high, medium, low, or none.
           fail-on: none
